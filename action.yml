@@ -1,0 +1,40 @@
+name: Changelog Enforcement
+description: Fails CI when the changelog file has not been modified in the current Pull Request.
+
+inputs:
+  changelog-path:
+    description: 'Relative path to the changelog file to check for modifications.'
+    required: false
+    default: 'CHANGELOG.md'
+
+runs:
+  using: composite
+  steps:
+    - name: Fetch base branch
+      shell: bash
+      env:
+        BASE_REF: ${{ github.base_ref }}
+      run: |
+        if [ -z "$BASE_REF" ]; then
+          echo "::error::BASE_REF is empty. This action is designed to run on pull_request events only."
+          exit 1
+        fi
+        echo "Fetching origin/$BASE_REF ..."
+        git fetch --no-tags --depth=1 origin "$BASE_REF"
+
+    - name: Check changelog is modified
+      shell: bash
+      env:
+        BASE_REF: ${{ github.base_ref }}
+        CHANGELOG_PATH: ${{ inputs.changelog-path }}
+      run: |
+        echo "Checking for changes to: $CHANGELOG_PATH"
+        CHANGED_FILES=$(git diff --name-only "origin/$BASE_REF...HEAD")
+        echo "Changed files:"
+        echo "$CHANGED_FILES"
+        if echo "$CHANGED_FILES" | grep -qF "$CHANGELOG_PATH"; then
+          echo "Changelog check passed."
+        else
+          echo "::error::Changelog entry missing. Please run \`chary gen\` locally and push the updated $CHANGELOG_PATH."
+          exit 1
+        fi
