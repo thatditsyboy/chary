@@ -1,15 +1,18 @@
 /**
- * Represents a single Git commit extracted from the repository history.
+ * A structured representation of a single Git commit, produced by the
+ * extraction layer and consumed by changelog generators.
  */
 export interface Commit {
   /** Full commit hash. */
   hash: string;
-  /** Commit subject line (first line of the message). */
+  /** The commit subject line (first line of the message). */
   subject: string;
   /** Optional full commit body (everything after the subject). */
   body?: string;
   /** Optional author name. */
   author?: string;
-  /** Optional author/commit date in ISO format. */
+  /** Optional author email. */
+  email?: string;
+  /** Optional ISO date string for the commit. */
   date?: string;
 }

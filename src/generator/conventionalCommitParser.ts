@@ -1,60 +1,59 @@
 /**
- * Result of parsing a conventional commit subject.
+ * The result of parsing a commit subject as a conventional commit.
  */
 export interface ParsedConventionalCommit {
-  /** Conventional commit type (e.g. 'feat', 'fix'), lower-cased. */
-  type: string;
-  /** Optional scope captured from parentheses. */
-  scope?: string;
-  /** Whether the commit is marked as a breaking change. */
+  /** Conventional-commit type (e.g. 'feat', 'fix'). Null when non-conforming. */
+  type: string | null;
+  /** Optional scope captured from `type(scope):`. */
+  scope: string | null;
+  /** True when the commit declares a breaking change. */
   breaking: boolean;
-  /** The human-readable description following the type/scope prefix. */
+  /** The human-readable description (without the `type(scope):` prefix). */
   description: string;
 }
 
 /**
  * Matches conventional commit subjects of the form:
  *   type(scope)!: description
- * where scope and the breaking-change '!' marker are optional.
+ * where `(scope)` and `!` are optional.
  */
-const CONVENTIONAL_REGEX =
-  /^([a-zA-Z]+)(?:\(([^)]*)\))?(!)?:\s*(.*)$/;
+const CONVENTIONAL_COMMIT_REGEX =
+  /^(?<type>[a-zA-Z]+)(?:\((?<scope>[^)]+)\))?(?<breaking>!)?:\s*(?<description>.+)$/;
 
 /**
- * Parse a commit subject into its conventional-commit components.
+ * Parse a commit subject line into its conventional-commit parts.
  *
- * @param subject The commit subject line.
- * @returns The parsed components, or null when the subject is not a valid
- *          conventional commit.
+ * Non-conforming subjects return `type: null` with the original (trimmed)
+ * text preserved as the description so callers can route them to an "Other"
+ * section.
+ *
+ * @param subject The commit subject (first line of the message).
+ * @param body Optional commit body, scanned for a `BREAKING CHANGE` footer.
  */
 export function parseConventionalCommit(
   subject: string,
-): ParsedConventionalCommit | null {
-  if (!subject) {
-    return null;
+  body?: string,
+): ParsedConventionalCommit {
+  const trimmed = (subject ?? '').trim();
+  const match = CONVENTIONAL_COMMIT_REGEX.exec(trimmed);
+
+  const bodyBreaking = /(^|\n)BREAKING[ -]CHANGE:/i.test(body ?? '');
+
+  if (!match || !match.groups) {
+    return {
+      type: null,
+      scope: null,
+      breaking: bodyBreaking,
+      description: trimmed,
+    };
   }
 
-  const match = CONVENTIONAL_REGEX.exec(subject.trim());
-  if (!match) {
-    return null;
-  }
-
-  const [, rawType, rawScope, bang, rawDescription] = match;
-  const type = rawType.toLowerCase();
-  const scope = rawScope && rawScope.trim().length > 0 ? rawScope.trim() : undefined;
-  const description = (rawDescription ?? '').trim();
-
-  if (description.length === 0) {
-    return null;
-  }
-
-  // Breaking change can be signalled by '!' or 'BREAKING CHANGE' marker.
-  const breaking = bang === '!' || /BREAKING CHANGE/i.test(subject);
+  const { type, scope, breaking, description } = match.groups;
 
   return {
-    type,
-    scope,
-    breaking,
-    description,
+    type: type.toLowerCase(),
+    scope: scope ?? null,
+    breaking: Boolean(breaking) || bodyBreaking,
+    description: (description ?? '').trim(),
   };
 }

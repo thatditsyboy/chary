@@ -2,116 +2,103 @@ import { ConventionalCommitGenerator } from '../ConventionalCommitGenerator';
 import { Commit } from '../../types/Commit';
 import { Config } from '../../types/Config';
 
-function commit(subject: string, hash = 'abc123'): Commit {
-  return { hash, subject };
+function commit(subject: string, body?: string, hash = 'abc123'): Commit {
+  return { hash, subject, body };
 }
 
 describe('ConventionalCommitGenerator', () => {
   const generator = new ConventionalCommitGenerator();
 
-  it('groups commits by conventional type into labeled sections', () => {
+  it('groups commits by type with readable headings', () => {
     const commits: Commit[] = [
       commit('feat: add login page'),
-      commit('fix: handle null user'),
-      commit('feat: add logout button'),
+      commit('fix: correct off-by-one error'),
+      commit('feat(api): expose new endpoint'),
     ];
 
-    const output = generator.generate(commits, {});
+    const result = generator.generate(commits, {});
 
-    expect(output).toContain('### Features');
-    expect(output).toContain('- add login page');
-    expect(output).toContain('- add logout button');
-    expect(output).toContain('### Bug Fixes');
-    expect(output).toContain('- handle null user');
-    // Features section should come before Bug Fixes.
-    expect(output.indexOf('### Features')).toBeLessThan(
-      output.indexOf('### Bug Fixes'),
+    expect(result).toContain('### Features');
+    expect(result).toContain('- add login page');
+    expect(result).toContain('- **api:** expose new endpoint');
+    expect(result).toContain('### Bug Fixes');
+    expect(result).toContain('- correct off-by-one error');
+    // Features section should appear before Bug Fixes.
+    expect(result.indexOf('### Features')).toBeLessThan(
+      result.indexOf('### Bug Fixes'),
     );
   });
 
-  it('excludes commits whose types appear in ignoredTypes', () => {
+  it('excludes ignored types from output', () => {
     const commits: Commit[] = [
-      commit('feat: new feature'),
+      commit('feat: shiny feature'),
       commit('chore: bump deps'),
-      commit('ci: update pipeline'),
+      commit('ci: tweak pipeline'),
     ];
 
     const config: Config = { ignoredTypes: ['chore', 'ci'] };
-    const output = generator.generate(commits, config);
+    const result = generator.generate(commits, config);
 
-    expect(output).toContain('### Features');
-    expect(output).not.toContain('Chores');
-    expect(output).not.toContain('Continuous Integration');
-    expect(output).not.toContain('bump deps');
+    expect(result).toContain('shiny feature');
+    expect(result).not.toContain('bump deps');
+    expect(result).not.toContain('tweak pipeline');
   });
 
-  it('groups non-conventional commits under Other when enabled', () => {
+  it('groups non-conforming commits under Other by default', () => {
     const commits: Commit[] = [
-      commit('feat: shiny thing'),
-      commit('just some random message'),
+      commit('feat: real feature'),
+      commit('just some random commit message'),
     ];
 
-    const output = generator.generate(commits, { includeOtherSection: true });
+    const result = generator.generate(commits, {});
 
-    expect(output).toContain('### Other');
-    expect(output).toContain('- just some random message');
-    // Other should render last.
-    expect(output.indexOf('### Other')).toBeGreaterThan(
-      output.indexOf('### Features'),
+    expect(result).toContain('### Other');
+    expect(result).toContain('- just some random commit message');
+  });
+
+  it('omits non-conforming commits when includeOtherSection is false', () => {
+    const commits: Commit[] = [
+      commit('feat: real feature'),
+      commit('random non-conforming message'),
+    ];
+
+    const result = generator.generate(commits, {
+      includeOtherSection: false,
+    });
+
+    expect(result).not.toContain('### Other');
+    expect(result).not.toContain('random non-conforming message');
+  });
+
+  it('surfaces breaking changes in a dedicated section', () => {
+    const commits: Commit[] = [
+      commit('feat!: drop node 14 support'),
+      commit(
+        'fix: handle null input',
+        'BREAKING CHANGE: the signature changed',
+      ),
+    ];
+
+    const result = generator.generate(commits, {});
+
+    expect(result).toContain('### BREAKING CHANGES');
+    expect(result).toContain('- drop node 14 support');
+    expect(result).toContain('- handle null input');
+    // Breaking changes section should come first.
+    expect(result.indexOf('### BREAKING CHANGES')).toBeLessThan(
+      result.indexOf('### Features'),
     );
-  });
-
-  it('omits non-conventional commits when includeOtherSection is false', () => {
-    const commits: Commit[] = [
-      commit('feat: shiny thing'),
-      commit('just some random message'),
-    ];
-
-    const output = generator.generate(commits, { includeOtherSection: false });
-
-    expect(output).toContain('### Features');
-    expect(output).not.toContain('### Other');
-    expect(output).not.toContain('random message');
   });
 
   it('returns an empty string for empty input', () => {
     expect(generator.generate([], {})).toBe('');
   });
 
-  it('returns an empty string when all commits are filtered out', () => {
+  it('returns an empty string when all commits are ignored', () => {
     const commits: Commit[] = [
       commit('chore: cleanup'),
-      commit('ci: tweak'),
+      commit('ci: fix build'),
     ];
-    expect(generator.generate(commits, { ignoredTypes: ['chore', 'ci'] })).toBe(
-      '',
-    );
-  });
-
-  it('renders scope and breaking-change markers', () => {
-    const commits: Commit[] = [
-      commit('feat(auth)!: drop legacy tokens'),
-      commit('fix(api): correct status code'),
-    ];
-
-    const output = generator.generate(commits, {});
-
-    expect(output).toContain('**BREAKING**');
-    expect(output).toContain('**auth:**');
-    expect(output).toContain('drop legacy tokens');
-    expect(output).toContain('**api:**');
-    expect(output).toContain('correct status code');
-  });
-
-  it('uses default ignored types when config omits them', () => {
-    const commits: Commit[] = [
-      commit('feat: keep me'),
-      commit('chore: drop me'),
-    ];
-
-    const output = generator.generate(commits);
-
-    expect(output).toContain('keep me');
-    expect(output).not.toContain('drop me');
+    expect(generator.generate(commits, {})).toBe('');
   });
 });

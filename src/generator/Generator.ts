@@ -2,18 +2,18 @@ import { Commit } from '../types/Commit';
 import { Config } from '../types/Config';
 
 /**
- * A changelog generator. Implementations must be pure and side-effect free so
- * that alternative strategies (e.g. an LLM-based generator) can be swapped in
- * without changing call sites.
+ * A changelog generator transforms a set of structured commits, together with
+ * configuration, into a Markdown changelog string.
+ *
+ * The interface is intentionally minimal so alternative implementations (for
+ * example an LLM-backed generator) can be added without changing consumers.
  */
 export interface Generator {
   /**
-   * Generate a changelog string from the supplied commits and configuration.
+   * Produce a Markdown changelog from the supplied commits and config.
    *
-   * @param commits The commits to include in the changelog.
-   * @param config  The generation configuration.
-   * @returns A rendered changelog (e.g. Markdown). May be an empty string when
-   *          there is nothing to render.
+   * Implementations should be pure: given the same inputs they must return the
+   * same output and must not mutate the inputs.
    */
   generate(commits: Commit[], config: Config): string;
 }
