@@ -1,64 +1,77 @@
 /**
- * The result of parsing a commit message against the Conventional Commits
- * specification.
+ * The result of parsing a commit subject (and optional body) against the
+ * Conventional Commits specification.
+ *
+ * See https://www.conventionalcommits.org/ for the format this loosely follows.
  */
 export interface ParsedConventionalCommit {
   /**
-   * The conventional commit type (e.g. `feat`, `fix`), lower-cased. Undefined
-   * when the subject does not conform to the conventional commit format.
+   * The lowercased conventional-commit type (e.g. `feat`, `fix`). Undefined
+   * when the subject does not match the conventional-commit format.
    */
   type?: string;
-  /** Optional scope captured from the `type(scope):` prefix. */
+  /** Optional scope captured from `type(scope): ...`. */
   scope?: string;
-  /** The human-readable description (subject without the type/scope prefix). */
+  /** The human-readable description (the text after the prefix). */
   description: string;
-  /** Whether this commit introduces a breaking change. */
+  /** Whether the commit declares a breaking change. */
   breaking: boolean;
+  /** True when the subject did not match the conventional-commit format. */
+  nonConventional: boolean;
 }
 
 /**
- * Matches a conventional commit header of the form:
+ * Matches a conventional-commit subject, e.g.:
+ *   feat: add thing
+ *   fix(scope): correct thing
+ *   feat!: breaking thing
+ *   refactor(core)!: breaking change
  *
- *   type(scope)!: description
- *
- * where `(scope)` and `!` are optional.
+ * Groups:
+ *   1 - type
+ *   2 - scope (optional, without parentheses)
+ *   3 - breaking marker `!` (optional)
+ *   4 - description
  */
-const HEADER_PATTERN =
-  /^([a-zA-Z]+)(?:\(([^)]+)\))?(!)?:\s*(.*)$/;
+const CONVENTIONAL_SUBJECT_RE =
+  /^([a-zA-Z]+)(?:\(([^)]+)\))?(!)?:\s*(.+)$/;
 
-const BREAKING_BODY_PATTERN = /^BREAKING[ -]CHANGE[s]?:/m;
+/**
+ * Detects a `BREAKING CHANGE:` / `BREAKING-CHANGE:` footer in the commit body.
+ */
+const BREAKING_BODY_RE = /(^|\n)\s*BREAKING[ -]CHANGE\s*:/i;
 
 /**
  * Parse a commit subject (and optional body) into its conventional-commit
- * components.
+ * components. This is a pure function with no side effects.
  *
- * This function is pure and performs no IO. Non-conforming subjects yield a
- * result with an undefined `type` and the original subject as `description`.
+ * @param subject The first line of the commit message.
+ * @param body Optional remainder of the commit message.
  */
 export function parseConventionalCommit(
   subject: string,
   body?: string,
 ): ParsedConventionalCommit {
-  const safeSubject = (subject ?? '').trim();
-  const match = HEADER_PATTERN.exec(safeSubject);
+  const trimmedSubject = (subject ?? '').trim();
+  const breakingInBody = !!body && BREAKING_BODY_RE.test(body);
 
-  const bodyBreaking = body ? BREAKING_BODY_PATTERN.test(body) : false;
+  const match = CONVENTIONAL_SUBJECT_RE.exec(trimmedSubject);
 
   if (!match) {
     return {
-      type: undefined,
-      scope: undefined,
-      description: safeSubject,
-      breaking: bodyBreaking,
+      description: trimmedSubject,
+      breaking: breakingInBody,
+      nonConventional: true,
     };
   }
 
-  const [, rawType, rawScope, bang, rawDescription] = match;
+  const [, rawType, rawScope, bang, description] = match;
 
   return {
     type: rawType.toLowerCase(),
     scope: rawScope ? rawScope.trim() : undefined,
-    description: (rawDescription ?? '').trim(),
-    breaking: Boolean(bang) || bodyBreaking,
+    description: description.trim(),
+    breaking: !!bang || breakingInBody,
+    nonConventional: false,
   };
 }

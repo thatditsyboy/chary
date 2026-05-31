@@ -1,29 +1,31 @@
 /**
- * Configuration that controls how the changelog is generated.
+ * Configuration for the changelog generation engine.
  *
- * All fields are optional so that generators can apply sensible defaults.
+ * All fields are optional so existing consumers that pass an empty object (or
+ * omit config entirely) continue to work using the documented defaults.
  */
 export interface Config {
   /**
-   * Conventional-commit types that should be excluded from the changelog
-   * entirely. Comparison is case-insensitive.
-   *
-   * Defaults to {@link DEFAULT_IGNORED_TYPES} when not provided.
+   * Conventional-commit types to exclude from the generated changelog.
+   * Matching is case-insensitive. Defaults to {@link DEFAULT_IGNORED_TYPES}.
    */
   ignoredTypes?: string[];
-
   /**
-   * Whether non-conforming commits (those that do not match the conventional
-   * commit format, or whose type has no dedicated section) should be collected
-   * under an "Other" section. When false, such commits are omitted.
-   *
-   * Defaults to {@link DEFAULT_INCLUDE_OTHER_SECTION} when not provided.
+   * Whether commits that do not conform to the conventional-commit format
+   * (and known typed commits without a dedicated section) should be grouped
+   * under an "Other" section. Defaults to {@link DEFAULT_INCLUDE_OTHER_SECTION}.
    */
   includeOtherSection?: boolean;
 }
 
-/** Conventional-commit types ignored by default. */
+/**
+ * Conventional-commit types ignored by default. Maintenance-style commits are
+ * typically irrelevant to end users reading a changelog.
+ */
 export const DEFAULT_IGNORED_TYPES: readonly string[] = ['chore', 'ci'];
 
-/** Whether the "Other" section is included by default. */
+/**
+ * By default, non-conforming commits are surfaced under an "Other" section so
+ * nothing is silently dropped.
+ */
 export const DEFAULT_INCLUDE_OTHER_SECTION = true;
