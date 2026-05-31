@@ -1,59 +1,64 @@
 /**
- * The result of parsing a commit subject as a conventional commit.
+ * The result of parsing a commit message against the Conventional Commits
+ * specification.
  */
 export interface ParsedConventionalCommit {
-  /** Conventional-commit type (e.g. 'feat', 'fix'). Null when non-conforming. */
-  type: string | null;
-  /** Optional scope captured from `type(scope):`. */
-  scope: string | null;
-  /** True when the commit declares a breaking change. */
-  breaking: boolean;
-  /** The human-readable description (without the `type(scope):` prefix). */
+  /**
+   * The conventional commit type (e.g. `feat`, `fix`), lower-cased. Undefined
+   * when the subject does not conform to the conventional commit format.
+   */
+  type?: string;
+  /** Optional scope captured from the `type(scope):` prefix. */
+  scope?: string;
+  /** The human-readable description (subject without the type/scope prefix). */
   description: string;
+  /** Whether this commit introduces a breaking change. */
+  breaking: boolean;
 }
 
 /**
- * Matches conventional commit subjects of the form:
+ * Matches a conventional commit header of the form:
+ *
  *   type(scope)!: description
+ *
  * where `(scope)` and `!` are optional.
  */
-const CONVENTIONAL_COMMIT_REGEX =
-  /^(?<type>[a-zA-Z]+)(?:\((?<scope>[^)]+)\))?(?<breaking>!)?:\s*(?<description>.+)$/;
+const HEADER_PATTERN =
+  /^([a-zA-Z]+)(?:\(([^)]+)\))?(!)?:\s*(.*)$/;
+
+const BREAKING_BODY_PATTERN = /^BREAKING[ -]CHANGE[s]?:/m;
 
 /**
- * Parse a commit subject line into its conventional-commit parts.
+ * Parse a commit subject (and optional body) into its conventional-commit
+ * components.
  *
- * Non-conforming subjects return `type: null` with the original (trimmed)
- * text preserved as the description so callers can route them to an "Other"
- * section.
- *
- * @param subject The commit subject (first line of the message).
- * @param body Optional commit body, scanned for a `BREAKING CHANGE` footer.
+ * This function is pure and performs no IO. Non-conforming subjects yield a
+ * result with an undefined `type` and the original subject as `description`.
  */
 export function parseConventionalCommit(
   subject: string,
   body?: string,
 ): ParsedConventionalCommit {
-  const trimmed = (subject ?? '').trim();
-  const match = CONVENTIONAL_COMMIT_REGEX.exec(trimmed);
+  const safeSubject = (subject ?? '').trim();
+  const match = HEADER_PATTERN.exec(safeSubject);
 
-  const bodyBreaking = /(^|\n)BREAKING[ -]CHANGE:/i.test(body ?? '');
+  const bodyBreaking = body ? BREAKING_BODY_PATTERN.test(body) : false;
 
-  if (!match || !match.groups) {
+  if (!match) {
     return {
-      type: null,
-      scope: null,
+      type: undefined,
+      scope: undefined,
+      description: safeSubject,
       breaking: bodyBreaking,
-      description: trimmed,
     };
   }
 
-  const { type, scope, breaking, description } = match.groups;
+  const [, rawType, rawScope, bang, rawDescription] = match;
 
   return {
-    type: type.toLowerCase(),
-    scope: scope ?? null,
-    breaking: Boolean(breaking) || bodyBreaking,
-    description: (description ?? '').trim(),
+    type: rawType.toLowerCase(),
+    scope: rawScope ? rawScope.trim() : undefined,
+    description: (rawDescription ?? '').trim(),
+    breaking: Boolean(bang) || bodyBreaking,
   };
 }

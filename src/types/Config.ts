@@ -1,32 +1,29 @@
 /**
- * Commit types that are excluded from changelog output by default.
- */
-export const DEFAULT_IGNORED_TYPES: readonly string[] = ['chore', 'ci'];
-
-/**
- * Whether non-conforming commits are grouped under an "Other" section by
- * default.
- */
-export const DEFAULT_INCLUDE_OTHER_SECTION = true;
-
-/**
- * Configuration controlling changelog generation behaviour.
+ * Configuration that controls how the changelog is generated.
  *
- * This intentionally only describes the fields relevant to the generation
- * engine. The wider application config may extend or compose this shape.
+ * All fields are optional so that generators can apply sensible defaults.
  */
 export interface Config {
   /**
-   * Conventional-commit types to exclude from the generated changelog
-   * (e.g. ['chore', 'ci']). Defaults to {@link DEFAULT_IGNORED_TYPES}.
+   * Conventional-commit types that should be excluded from the changelog
+   * entirely. Comparison is case-insensitive.
+   *
+   * Defaults to {@link DEFAULT_IGNORED_TYPES} when not provided.
    */
   ignoredTypes?: string[];
 
   /**
-   * When true, commits that do not follow the conventional-commit format (or
-   * whose type has no mapped section) are grouped under an "Other" heading.
-   * When false, such commits are omitted entirely.
-   * Defaults to {@link DEFAULT_INCLUDE_OTHER_SECTION}.
+   * Whether non-conforming commits (those that do not match the conventional
+   * commit format, or whose type has no dedicated section) should be collected
+   * under an "Other" section. When false, such commits are omitted.
+   *
+   * Defaults to {@link DEFAULT_INCLUDE_OTHER_SECTION} when not provided.
    */
   includeOtherSection?: boolean;
 }
+
+/** Conventional-commit types ignored by default. */
+export const DEFAULT_IGNORED_TYPES: readonly string[] = ['chore', 'ci'];
+
+/** Whether the "Other" section is included by default. */
+export const DEFAULT_INCLUDE_OTHER_SECTION = true;

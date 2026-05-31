@@ -1,18 +1,16 @@
 /**
- * A structured representation of a single Git commit, produced by the
- * extraction layer and consumed by changelog generators.
+ * A structured representation of a single Git commit, as produced by the
+ * commit-extraction stage of Chary.
  */
 export interface Commit {
-  /** Full commit hash. */
+  /** The full or abbreviated commit hash. */
   hash: string;
-  /** The commit subject line (first line of the message). */
+  /** The first line of the commit message (the subject). */
   subject: string;
-  /** Optional full commit body (everything after the subject). */
+  /** The remaining commit message body, if any. */
   body?: string;
   /** Optional author name. */
   author?: string;
-  /** Optional author email. */
-  email?: string;
-  /** Optional ISO date string for the commit. */
+  /** Optional ISO-8601 commit date. */
   date?: string;
 }
