@@ -1,0 +1,71 @@
+name: 'Chary Changelog Enforcement'
+description: 'Fails CI if the configured changelog file was not modified in the current PR.'
+author: 'AnchorageLabs'
+
+branding:
+  icon: 'book-open'
+  color: 'green'
+
+inputs:
+  changelog-path:
+    description: 'Path to the changelog file to check (relative to repository root).'
+    required: false
+    default: 'CHANGELOG.md'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Check changelog was modified
+      shell: bash
+      env:
+        CHANGELOG_PATH: ${{ inputs.changelog-path }}
+      run: |
+        set -euo pipefail
+
+        echo "Chary changelog enforcement check"
+        echo "Changelog file to check: ${CHANGELOG_PATH}"
+
+        # Guard: only run meaningful check inside a PR context.
+        # GITHUB_BASE_REF is only populated on pull_request / pull_request_target events.
+        if [ -z "${GITHUB_BASE_REF:-}" ]; then
+          echo "⚠️  WARNING: GITHUB_BASE_REF is not set. This action is intended to run on pull_request events."
+          echo "Skipping changelog check."
+          exit 0
+        fi
+
+        echo "Base branch: ${GITHUB_BASE_REF}"
+
+        # Fetch the base branch with shallow depth so git diff works in shallow clones.
+        echo "Fetching origin/${GITHUB_BASE_REF}..."
+        if ! git fetch origin "${GITHUB_BASE_REF}" --depth=1 2>&1; then
+          echo "⚠️  WARNING: Failed to fetch origin/${GITHUB_BASE_REF}. Attempting to continue with available history."
+        fi
+
+        # Get the list of changed files between the base branch and HEAD.
+        CHANGED_FILES=$(git diff --name-only "origin/${GITHUB_BASE_REF}" HEAD 2>/dev/null || true)
+
+        if [ -z "${CHANGED_FILES}" ]; then
+          echo "⚠️  WARNING: Could not determine changed files via git diff. Falling back to merge-base diff."
+          MERGE_BASE=$(git merge-base "origin/${GITHUB_BASE_REF}" HEAD 2>/dev/null || true)
+          if [ -n "${MERGE_BASE}" ]; then
+            CHANGED_FILES=$(git diff --name-only "${MERGE_BASE}" HEAD 2>/dev/null || true)
+          fi
+        fi
+
+        echo "Changed files in this PR:"
+        if [ -n "${CHANGED_FILES}" ]; then
+          echo "${CHANGED_FILES}"
+        else
+          echo "  (none detected)"
+        fi
+
+        # Check if the changelog path appears in the changed files list.
+        if echo "${CHANGED_FILES}" | grep -qxF "${CHANGELOG_PATH}"; then
+          echo ""
+          echo "✅ Changelog entry found."
+          exit 0
+        else
+          echo ""
+          echo "❌ Changelog entry missing. Please run \`chary gen\` locally and push the updated CHANGELOG.md (or your configured changelog file)."
+          exit 1
+        fi

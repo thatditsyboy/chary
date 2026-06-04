@@ -1,0 +1,24 @@
+name: Changelog Enforcement
+
+# Dogfood the Chary action on this repository's own pull requests.
+on:
+  pull_request:
+    branches:
+      - main
+      - master
+
+jobs:
+  changelog:
+    name: Require changelog entry
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # Full history is needed for accurate git diff across branches.
+          fetch-depth: 0
+
+      - name: Enforce changelog
+        uses: AnchorageLabs/chary@main
+        with:
+          changelog-path: 'CHANGELOG.md'
