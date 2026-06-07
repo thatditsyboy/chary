@@ -3,6 +3,7 @@ import { loadConfig } from './config';
 import { injectEntry } from './injector';
 import { runGen } from './services/gen-service';
 import { version } from '../package.json';
+import { success, error, info, step } from './utils/colors';
 
 const program = new Command();
 
@@ -40,6 +41,46 @@ program
     }
   });
 
+export async function handleGenCommand(options: {
+  base: string;
+  file: string;
+}): Promise<void> {
+  try {
+    console.log(step('⚙️  Generating changelog...'));
+
+    const result = await runGen({
+      baseBranch: options.base,
+      changelogPath: options.file,
+    });
+
+    if (result.status === 'no-changes') {
+      console.log(info('ℹ️  No changes found'));
+      process.exit(0);
+    }
+
+    console.log(success('✓ Changelog generated successfully'));
+    console.log(info(`  Entry written to ${options.file}`));
+    process.exit(0);
+  } catch (err) {
+    const errorMessage = err instanceof Error ? err.message : String(err);
+
+    if (errorMessage.includes('No injection point found')) {
+      console.error(
+        error('✗ Missing marker in CHANGELOG.md')
+      );
+      console.error(
+        error(
+          '  Add <!-- chary-unreleased --> or ## Unreleased header to your CHANGELOG.md'
+        )
+      );
+    } else {
+      console.error(error(`✗ ${errorMessage}`));
+    }
+
+    process.exit(1);
+  }
+}
+
 // gen sub-command
 program
   .command('gen')
@@ -54,18 +95,6 @@ program
     'Path to the changelog file',
     'CHANGELOG.md'
   )
-  .action(async (options: { base: string; file: string }) => {
-    try {
-      const result = await runGen({
-        baseBranch: options.base,
-        changelogPath: options.file,
-      });
-      console.log(result.message);
-      process.exit(0);
-    } catch (err) {
-      console.error((err as Error).message);
-      process.exit(1);
-    }
-  });
+  .action(handleGenCommand);
 
 program.parse(process.argv);
