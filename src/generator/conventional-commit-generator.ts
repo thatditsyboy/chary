@@ -1,6 +1,7 @@
 import { Generator } from './generator';
 import { ParsedCommit } from '../types/commit';
 import { GeneratorConfig, defaultGeneratorConfig } from '../types/generator-config';
+import { Commit } from '../git/types';
 
 /**
  * Parses a conventional commit message into type, scope, and subject.
@@ -34,7 +35,7 @@ function parseConventionalCommit(
  * @returns A Markdown list item string
  */
 function formatCommitAsListItem(commit: ParsedCommit): string {
-  const shortHash = commit.hash.substring(0, 7);
+  const shortHash = commit.sha.substring(0, 7);
   return `- ${commit.subject} (${shortHash} by ${commit.author})`;
 }
 
@@ -45,6 +46,54 @@ function formatCommitAsListItem(commit: ParsedCommit): string {
  * Pure function: no side effects, deterministic output.
  */
 export class ConventionalCommitGenerator implements Generator {
+  /**
+   * Parses a conventional commit message string into type, scope, and subject.
+   * For backward compatibility with existing code.
+   *
+   * @param message - The commit message to parse
+   * @returns Parsed commit fields or null if not a conventional commit
+   */
+  parse(message: string): { type: string; scope?: string; subject: string } | null {
+    return parseConventionalCommit(message);
+  }
+
+  /**
+   * Parses a Commit object from GitAdapter into a ParsedCommit.
+   * Extracts type, scope, breaking, subject, and body from the commit message.
+   *
+   * @param commit - The Commit object from GitAdapter
+   * @returns A ParsedCommit with all fields extracted from the commit
+   */
+  parseCommit(commit: Commit): ParsedCommit {
+    const parsed = parseConventionalCommit(commit.message);
+
+    if (parsed) {
+      return {
+        sha: commit.sha,
+        author: commit.author,
+        date: commit.date,
+        message: commit.message,
+        type: parsed.type,
+        scope: parsed.scope,
+        subject: parsed.subject,
+        breaking: false, // TODO: detect breaking changes from commit body
+        body: undefined, // TODO: extract body from commit message
+      };
+    }
+
+    // Non-conventional commit
+    return {
+      sha: commit.sha,
+      author: commit.author,
+      date: commit.date,
+      message: commit.message,
+      type: 'other',
+      subject: commit.message,
+      breaking: false,
+      body: undefined,
+    };
+  }
+
   /**
    * Generates a Markdown changelog from commits grouped by conventional commit type.
    *
