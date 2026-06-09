@@ -1,0 +1,43 @@
+name: 'Changelog Check'
+description: 'Verify that a Pull Request includes modifications to the changelog file'
+author: 'AnchorageLabs'
+
+inputs:
+  changelog_path:
+    description: 'Path to the changelog file to check'
+    required: false
+    default: 'CHANGELOG.md'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Check if changelog is modified
+      shell: bash
+      run: |
+        CHANGELOG_PATH="${{ inputs.changelog_path }}"
+        
+        # Skip check if not a pull request event
+        if [[ "${{ github.event_name }}" != "pull_request" ]]; then
+          echo "Not a pull request event, skipping changelog check"
+          exit 0
+        fi
+        
+        # Extract the list of changed files from the pull request
+        CHANGED_FILES=$(echo '${{ toJson(github.event.pull_request.files) }}' | jq -r '.[].filename')
+        
+        # Check if the changelog file is in the list of changed files
+        if echo "$CHANGED_FILES" | grep -q "^${CHANGELOG_PATH}$"; then
+          echo "✓ Changelog file '${CHANGELOG_PATH}' has been modified"
+          exit 0
+        else
+          echo "✗ Changelog entry missing"
+          echo ""
+          echo "The changelog file '${CHANGELOG_PATH}' was not modified in this PR."
+          echo "Please run 'chary gen' locally and commit the updated '${CHANGELOG_PATH}'."
+          echo ""
+          echo "Steps to fix:"
+          echo "  1. Run: chary gen"
+          echo "  2. Commit the changes: git add ${CHANGELOG_PATH} && git commit -m 'chore: update changelog'"
+          echo "  3. Push the changes: git push"
+          exit 1
+        fi
