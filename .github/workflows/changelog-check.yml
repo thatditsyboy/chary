@@ -1,0 +1,18 @@
+name: Changelog Check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  changelog:
+    runs-on: ubuntu-latest
+    name: Verify changelog is updated
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check changelog
+        uses: ./
+        with:
+          changelog_path: 'CHANGELOG.md'
