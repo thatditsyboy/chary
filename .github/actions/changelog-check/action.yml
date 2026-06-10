@@ -1,0 +1,29 @@
+name: 'Changelog Check'
+description: 'Verifies that a Pull Request includes modifications to the changelog file'
+author: 'AnchorageLabs'
+
+inputs:
+  changelog-path:
+    description: 'Path to the changelog file (default: CHANGELOG.md)'
+    required: false
+    default: 'CHANGELOG.md'
+  base-branch:
+    description: 'Base branch to compare against (default: main)'
+    required: false
+    default: 'main'
+
+outputs:
+  changed-files:
+    description: 'List of changed files detected in the PR'
+    value: ${{ steps.check.outputs.changed-files }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Check changelog modification
+      id: check
+      shell: bash
+      run: ${{ github.action_path }}/action.sh
+      env:
+        CHANGELOG_PATH: ${{ inputs.changelog-path }}
+        BASE_BRANCH: ${{ inputs.base-branch }}
