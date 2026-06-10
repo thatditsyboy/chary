@@ -73,6 +73,12 @@ If the changelog is not modified, the action will fail with:
 ✗ Changelog entry missing. Please run `chary gen` locally and push the updated CHANGELOG.md
 ```
 
+### Important: Base Branch Configuration
+
+The action defaults to comparing against the `main` branch. If your repository uses a different default branch (e.g., `master`, `develop`, or a custom name), you **must** override the `base-branch` input to match your repository's default branch. Otherwise, the action may produce incorrect diff comparisons.
+
+**Recommended:** Always use `base-branch: ${{ github.base_ref }}` in your workflow, which automatically uses the target branch of the pull request. This ensures the action compares against the correct base branch regardless of your repository's configuration.
+
 ## Contributing
 
 We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) for more details.
