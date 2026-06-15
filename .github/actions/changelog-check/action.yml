@@ -1,0 +1,49 @@
+name: Changelog Check
+description: Verify that a Pull Request includes modifications to the changelog file
+
+inputs:
+  changelog-path:
+    description: Path to the changelog file to check
+    required: false
+    default: CHANGELOG.md
+
+outputs:
+  changed-files:
+    description: List of changed files in the PR
+    value: ${{ steps.detect-changes.outputs.changed-files }}
+  changelog-modified:
+    description: Whether the changelog file was modified
+    value: ${{ steps.detect-changes.outputs.changelog-modified }}
+
+runs:
+  using: composite
+  steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Detect changed files
+      id: detect-changes
+      shell: bash
+      run: |
+        CHANGELOG_PATH="${{ inputs.changelog-path }}"
+        
+        # Get the list of changed files in the PR
+        # Using three-dot notation to compare the merge base with HEAD
+        CHANGED_FILES=$(git diff --name-only ${{ github.event.pull_request.base.sha }}...HEAD)
+        
+        echo "changed-files<<EOF" >> $GITHUB_OUTPUT
+        echo "$CHANGED_FILES" >> $GITHUB_OUTPUT
+        echo "EOF" >> $GITHUB_OUTPUT
+        
+        # Check if the changelog file is in the list of changed files
+        if echo "$CHANGED_FILES" | grep -q "^${CHANGELOG_PATH}$"; then
+          echo "changelog-modified=true" >> $GITHUB_OUTPUT
+          echo "✓ Changelog file ($CHANGELOG_PATH) has been modified"
+          exit 0
+        else
+          echo "changelog-modified=false" >> $GITHUB_OUTPUT
+          echo "✗ Changelog entry missing. Please run \`chary gen\` locally and push the updated $CHANGELOG_PATH"
+          exit 1
+        fi
