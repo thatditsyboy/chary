@@ -1,0 +1,22 @@
+name: 'Changelog Check'
+description: 'Verifies that a Pull Request includes modifications to the changelog file'
+inputs:
+  changelog-path:
+    description: 'Path to the changelog file relative to the repository root'
+    required: false
+    default: 'CHANGELOG.md'
+  base-branch:
+    description: 'Base branch to compare against (defaults to PR base branch)'
+    required: false
+    default: ''
+runs:
+  using: 'composite'
+  steps:
+    - name: Check changelog file
+      shell: bash
+      env:
+        CHANGELOG_PATH: ${{ inputs.changelog-path }}
+        BASE_BRANCH: ${{ inputs.base-branch }}
+        PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+        PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      run: ${{ github.action_path }}/action.sh
