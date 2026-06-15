@@ -16,4 +16,3 @@ jobs:
         uses: ./.github/actions/changelog-check
         with:
           changelog-path: CHANGELOG.md
-          base-branch: main

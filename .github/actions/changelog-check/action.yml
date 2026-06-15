@@ -1,14 +1,10 @@
 name: Changelog Check
-description: Verifies that a Pull Request includes modifications to the changelog file
+description: Verifies that a Pull Request includes modifications to the configured changelog file
 inputs:
   changelog-path:
     description: Path to the changelog file to check
     required: false
     default: CHANGELOG.md
-  base-branch:
-    description: Base branch to compare against
-    required: false
-    default: main
   token:
     description: GitHub token for API access
     required: false
@@ -21,13 +17,12 @@ runs:
       env:
         GITHUB_TOKEN: ${{ inputs.token }}
         CHANGELOG_PATH: ${{ inputs.changelog-path }}
-        BASE_BRANCH: ${{ inputs.base-branch }}
       run: |
         set -e
         
         # Only run on pull requests
         if [[ "${{ github.event_name }}" != "pull_request" ]]; then
-          echo "This action only works on pull_request events"
+          echo "⚠ Warning: This action only works on pull_request events" >&2
           exit 0
         fi
         

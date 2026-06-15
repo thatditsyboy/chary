@@ -42,7 +42,6 @@ jobs:
         uses: ./.github/actions/changelog-check
         with:
           changelog-path: CHANGELOG.md
-          base-branch: main
 ```
 
 ### Inputs
@@ -50,7 +49,6 @@ jobs:
 | Input | Description | Required | Default |
 |-------|-------------|----------|---------|
 | `changelog-path` | Path to the changelog file to check | No | `CHANGELOG.md` |
-| `base-branch` | Base branch to compare against | No | `main` |
 | `token` | GitHub token for API access | No | `${{ github.token }}` |
 
 ### How It Works
