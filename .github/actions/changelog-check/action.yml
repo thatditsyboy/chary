@@ -1,0 +1,48 @@
+name: 'Changelog Check'
+description: 'Ensures that the changelog file has been modified in the current PR'
+inputs:
+  changelog-path:
+    description: 'Path to the changelog file to check'
+    required: false
+    default: 'CHANGELOG.md'
+  base-ref:
+    description: 'Base reference for comparison (default: github.event.pull_request.base.sha or origin/main)'
+    required: false
+    default: ''
+  head-ref:
+    description: 'Head reference for comparison (default: HEAD)'
+    required: false
+    default: 'HEAD'
+outputs:
+  changelog-modified:
+    description: 'Whether the changelog was modified (true/false)'
+    value: ${{ steps.check.outputs.modified }}
+runs:
+  using: 'composite'
+  steps:
+    - id: check
+      shell: bash
+      run: |
+        CHANGELOG_PATH="${{ inputs.changelog-path }}"
+        BASE_REF="${{ inputs.base-ref }}"
+        HEAD_REF="${{ inputs.head-ref }}"
+        
+        if [ -z "$BASE_REF" ]; then
+          if [ -n "${{ github.event.pull_request.base.sha }}" ]; then
+            BASE_REF="${{ github.event.pull_request.base.sha }}"
+          else
+            BASE_REF="origin/main"
+          fi
+        fi
+        
+        echo "Checking if $CHANGELOG_PATH was modified between $BASE_REF and $HEAD_REF"
+        
+        if git diff --name-only "$BASE_REF" "$HEAD_REF" | grep -q "^${CHANGELOG_PATH}$"; then
+          echo "✓ Changelog file ($CHANGELOG_PATH) has been modified"
+          echo "modified=true" >> $GITHUB_OUTPUT
+          exit 0
+        else
+          echo "✗ Changelog entry missing. Please run 'chary gen' locally and push the updated $CHANGELOG_PATH"
+          echo "modified=false" >> $GITHUB_OUTPUT
+          exit 1
+        fi
