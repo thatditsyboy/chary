@@ -1,0 +1,15 @@
+name: Changelog Check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  changelog-check:
+    runs-on: ubuntu-latest
+    name: Verify changelog modification
+    steps:
+      - name: Run changelog check
+        uses: ./.github/actions/changelog-check
+        with:
+          changelog-path: 'CHANGELOG.md'
