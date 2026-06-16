@@ -1,0 +1,20 @@
+name: 'Changelog Check'
+description: 'Verify that a Pull Request includes modifications to the changelog file'
+inputs:
+  changelog-path:
+    description: 'Path to the changelog file (default: CHANGELOG.md)'
+    required: false
+    default: 'CHANGELOG.md'
+  base-ref:
+    description: 'Base reference for git diff (default: main)'
+    required: false
+    default: 'main'
+runs:
+  using: 'composite'
+  steps:
+    - name: Check changelog
+      shell: bash
+      env:
+        CHANGELOG_PATH: ${{ inputs.changelog-path }}
+        BASE_REF: ${{ inputs.base-ref }}
+      run: ${{ github.action_path }}/check-changelog.sh
