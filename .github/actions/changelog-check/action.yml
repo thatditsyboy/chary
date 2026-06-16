@@ -1,0 +1,20 @@
+name: 'Chary changelog check'
+description: 'Fails CI if the configured changelog file is not modified in the current PR/commit range.'
+inputs:
+  changelog-path:
+    description: 'Path to the changelog file to check'
+    required: false
+    default: 'CHANGELOG.md'
+  base-ref:
+    description: 'Base ref to compare against'
+    required: false
+    default: 'main'
+runs:
+  using: 'composite'
+  steps:
+    - name: Check changelog diff
+      run: ${{ github.action_path }}/check-changelog.sh
+      shell: bash
+      env:
+        INPUT_CHANGELOG_PATH: ${{ inputs.changelog-path }}
+        INPUT_BASE_REF: ${{ inputs.base-ref }}

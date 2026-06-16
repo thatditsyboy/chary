@@ -12,7 +12,8 @@
     "chary": "node ./bin/chary.js",
     "lint": "eslint 'src/**/*.{ts,js}'",
     "format": "prettier --write 'src/**/*.{ts,js,json,md}'",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:actions": "bash tests/github-actions/changelog-check.test.sh"
   },
   "author": "",
   "license": "MIT",
