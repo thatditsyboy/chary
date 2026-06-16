@@ -1,0 +1,20 @@
+name: 'Changelog Check'
+description: 'Fails CI if the configured changelog file is not modified in the current PR or commit range.'
+inputs:
+  changelog-path:
+    description: 'Path to the changelog file to check.'
+    required: false
+    default: 'CHANGELOG.md'
+  base-ref:
+    description: 'Base ref to compare the current HEAD against.'
+    required: false
+    default: 'main'
+runs:
+  using: 'composite'
+  steps:
+    - name: Verify changelog modified
+      shell: bash
+      run: ${{ github.action_path }}/check-changelog.sh
+      env:
+        CHANGELOG_PATH: ${{ inputs.changelog-path }}
+        BASE_REF: ${{ inputs.base-ref }}
