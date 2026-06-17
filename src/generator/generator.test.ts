@@ -671,4 +671,171 @@ describe('ConventionalCommitGenerator', () => {
       expect(result).toBeNull();
     });
   });
+
+  describe('maxSubjectLength configuration', () => {
+    it('truncates long subjects to configured length with ellipsis', () => {
+      const longSubject = 'this is a very long commit subject that exceeds the maximum allowed length';
+      const commits: ParsedCommit[] = [
+        {
+          sha: 'abc1234567890',
+          author: 'Alice',
+          date: '2024-01-15',
+          message: `feat: ${longSubject}`,
+          type: 'feat',
+          subject: longSubject,
+          breaking: false,
+        },
+      ];
+
+      const config: GeneratorConfig = {
+        maxSubjectLength: 50,
+      };
+
+      const output = generator.generate(commits, config);
+
+      expect(output).toContain('this is a very long commit subject that exceeds th…');
+      expect(output).not.toContain(longSubject);
+    });
+
+    it('does not truncate short subjects', () => {
+      const shortSubject = 'add new feature';
+      const commits: ParsedCommit[] = [
+        {
+          sha: 'abc1234567890',
+          author: 'Alice',
+          date: '2024-01-15',
+          message: `feat: ${shortSubject}`,
+          type: 'feat',
+          subject: shortSubject,
+          breaking: false,
+        },
+      ];
+
+      const config: GeneratorConfig = {
+        maxSubjectLength: 72,
+      };
+
+      const output = generator.generate(commits, config);
+
+      expect(output).toContain('add new feature');
+      expect(output).not.toContain('…');
+    });
+
+    it('does not truncate when maxSubjectLength is undefined', () => {
+      const longSubject = 'this is a very long commit subject that would normally be truncated if maxSubjectLength was set';
+      const commits: ParsedCommit[] = [
+        {
+          sha: 'abc1234567890',
+          author: 'Alice',
+          date: '2024-01-15',
+          message: `feat: ${longSubject}`,
+          type: 'feat',
+          subject: longSubject,
+          breaking: false,
+        },
+      ];
+
+      const config: GeneratorConfig = {
+        maxSubjectLength: undefined,
+      };
+
+      const output = generator.generate(commits, config);
+
+      expect(output).toContain(longSubject);
+      expect(output).not.toContain('…');
+    });
+
+    it('handles exact boundary condition at maxSubjectLength', () => {
+      const exactLengthSubject = 'a'.repeat(72);
+      const commits: ParsedCommit[] = [
+        {
+          sha: 'abc1234567890',
+          author: 'Alice',
+          date: '2024-01-15',
+          message: `feat: ${exactLengthSubject}`,
+          type: 'feat',
+          subject: exactLengthSubject,
+          breaking: false,
+        },
+      ];
+
+      const config: GeneratorConfig = {
+        maxSubjectLength: 72,
+      };
+
+      const output = generator.generate(commits, config);
+
+      expect(output).toContain(exactLengthSubject);
+      expect(output).not.toContain('…');
+    });
+
+    it('truncates subject one character over the limit', () => {
+      const oneTooLongSubject = 'a'.repeat(73);
+      const commits: ParsedCommit[] = [
+        {
+          sha: 'abc1234567890',
+          author: 'Alice',
+          date: '2024-01-15',
+          message: `feat: ${oneTooLongSubject}`,
+          type: 'feat',
+          subject: oneTooLongSubject,
+          breaking: false,
+        },
+      ];
+
+      const config: GeneratorConfig = {
+        maxSubjectLength: 72,
+      };
+
+      const output = generator.generate(commits, config);
+
+      const expectedTruncated = 'a'.repeat(72) + '…';
+      expect(output).toContain(expectedTruncated);
+      expect(output).not.toContain(oneTooLongSubject);
+    });
+
+    it('uses default maxSubjectLength of 72 when not specified', () => {
+      const longSubject = 'a'.repeat(80);
+      const commits: ParsedCommit[] = [
+        {
+          sha: 'abc1234567890',
+          author: 'Alice',
+          date: '2024-01-15',
+          message: `feat: ${longSubject}`,
+          type: 'feat',
+          subject: longSubject,
+          breaking: false,
+        },
+      ];
+
+      const output = generator.generate(commits, {});
+
+      const expectedTruncated = 'a'.repeat(72) + '…';
+      expect(output).toContain(expectedTruncated);
+    });
+
+    it('truncates non-conventional commits when maxSubjectLength is set', () => {
+      const longSubject = 'this is a very long non-conventional commit message that should be truncated';
+      const commits: ParsedCommit[] = [
+        {
+          sha: 'abc1234567890',
+          author: 'Alice',
+          date: '2024-01-15',
+          message: longSubject,
+          type: 'other',
+          subject: longSubject,
+          breaking: false,
+        },
+      ];
+
+      const config: GeneratorConfig = {
+        maxSubjectLength: 50,
+      };
+
+      const output = generator.generate(commits, config);
+
+      expect(output).toContain('this is a very long non-conventional commit messag…');
+      expect(output).not.toContain(longSubject);
+    });
+  });
 });
