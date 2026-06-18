@@ -22,6 +22,13 @@ export interface GeneratorConfig {
    * If not provided, defaults are used.
    */
   typeLabels?: Record<string, string>;
+
+  /**
+   * Maximum length for commit subjects in changelog entries.
+   * Subjects longer than this will be truncated with '…' appended.
+   * Default: 72
+   */
+  maxSubjectLength?: number;
 }
 
 /**
@@ -42,4 +49,5 @@ export const defaultGeneratorConfig: GeneratorConfig = {
     ci: 'CI/CD',
     chore: 'Chores',
   },
+  maxSubjectLength: 72,
 };

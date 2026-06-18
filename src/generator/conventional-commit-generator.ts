@@ -32,11 +32,16 @@ function parseConventionalCommit(
  * Format: "- subject (hash by author)"
  *
  * @param commit - The commit to format
+ * @param maxSubjectLength - Maximum length for the subject; truncates with '…' if exceeded
  * @returns A Markdown list item string
  */
-function formatCommitAsListItem(commit: ParsedCommit): string {
+function formatCommitAsListItem(commit: ParsedCommit, maxSubjectLength: number): string {
   const shortHash = commit.sha.substring(0, 7);
-  return `- ${commit.subject} (${shortHash} by ${commit.author})`;
+  let subject = commit.subject;
+  if (subject.length > maxSubjectLength) {
+    subject = subject.substring(0, maxSubjectLength) + '…';
+  }
+  return `- ${subject} (${shortHash} by ${commit.author})`;
 }
 
 /**
@@ -105,6 +110,7 @@ export class ConventionalCommitGenerator implements Generator {
     const mergedConfig = { ...defaultGeneratorConfig, ...config };
     const ignoredTypes = new Set(mergedConfig.ignoredTypes || []);
     const typeLabels = mergedConfig.typeLabels || defaultGeneratorConfig.typeLabels || {};
+    const maxSubjectLength = mergedConfig.maxSubjectLength || defaultGeneratorConfig.maxSubjectLength || 72;
 
     // Group commits by type
     const grouped = new Map<string, ParsedCommit[]>();
@@ -151,7 +157,7 @@ export class ConventionalCommitGenerator implements Generator {
 
       sections.push(`## ${label}\n`);
       for (const commit of typeCommits) {
-        sections.push(formatCommitAsListItem(commit));
+        sections.push(formatCommitAsListItem(commit, maxSubjectLength));
       }
       sections.push('');
     }
@@ -160,7 +166,7 @@ export class ConventionalCommitGenerator implements Generator {
     if (mergedConfig.includeNonConventional && nonConventional.length > 0) {
       sections.push('## Other\n');
       for (const commit of nonConventional) {
-        sections.push(formatCommitAsListItem(commit));
+        sections.push(formatCommitAsListItem(commit, maxSubjectLength));
       }
       sections.push('');
     }
