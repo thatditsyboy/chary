@@ -3,6 +3,7 @@ import { loadConfig } from './config';
 import { injectEntry } from './injector';
 import { runGen } from './services/gen-service';
 import { version } from '../package.json';
+import { x } from './salvage_probe2';
 import { success, error, info, step } from './utils/colors';
 
 const program = new Command();
@@ -17,6 +18,7 @@ program
 program.action(async () => {
   const config = await loadConfig();
   console.log('Loaded config:', config);
+  console.log('probe2:', x);
 });
 
 // inject sub-command
