@@ -1,5 +1,7 @@
 # Chary
 
+<!-- scale test 2 marker -->
+
 **Chary** is an automated changelog generator and commit diff registry. Built by [AnchorageLabs](https://github.com/AnchorageLabs), it enforces changelog hygiene by ensuring every Pull Request includes a documented changelog entry, eliminating manual bookkeeping and forgotten updates.
 
 ## Features
