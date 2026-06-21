@@ -671,4 +671,36 @@ describe('ConventionalCommitGenerator', () => {
       expect(result).toBeNull();
     });
   });
+
+  describe('maxSubjectLength truncation', () => {
+    const longSubject =
+      'this is a very long commit subject that should exceed the configured maximum and be truncated';
+    const makeCommit = (subject: string): ParsedCommit => ({
+      sha: 'abc1234567890',
+      author: 'Alice',
+      date: '2024-01-15',
+      message: `feat: ${subject}`,
+      type: 'feat',
+      subject,
+      breaking: false,
+    });
+
+    it('truncates a subject longer than maxSubjectLength and appends an ellipsis', () => {
+      const output = generator.generate([makeCommit(longSubject)], {
+        maxSubjectLength: 20,
+      });
+      expect(output).toContain(
+        `- ${longSubject.slice(0, 20)}… (abc1234 by Alice)`
+      );
+      expect(output).not.toContain(longSubject);
+    });
+
+    it('leaves a subject at or under maxSubjectLength unchanged', () => {
+      const output = generator.generate([makeCommit('short subject')], {
+        maxSubjectLength: 20,
+      });
+      expect(output).toContain('- short subject (abc1234 by Alice)');
+      expect(output).not.toContain('…');
+    });
+  });
 });

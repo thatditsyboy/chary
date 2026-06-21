@@ -22,6 +22,14 @@ export interface GeneratorConfig {
    * If not provided, defaults are used.
    */
   typeLabels?: Record<string, string>;
+
+  /**
+   * Maximum length of a changelog entry's subject. When a subject exceeds this
+   * length it is truncated and an ellipsis (`…`) is appended to mark it.
+   * Set to `undefined` to disable truncation entirely.
+   * Default: 72 (a common Git subject-line guideline).
+   */
+  maxSubjectLength?: number;
 }
 
 /**
@@ -30,6 +38,7 @@ export interface GeneratorConfig {
 export const defaultGeneratorConfig: GeneratorConfig = {
   ignoredTypes: ['chore', 'ci'],
   includeNonConventional: true,
+  maxSubjectLength: 72,
   typeLabels: {
     feat: 'Features',
     fix: 'Bug Fixes',
